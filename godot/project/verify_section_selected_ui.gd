@@ -977,10 +977,31 @@ func run():
  assert(app.section_dxf.station_import_copy_order_button.text=="복사됨")
  if DisplayServer.get_name()!="headless":
   assert(DisplayServer.clipboard_get().replace("\r\n","\n")=="\n".join(filtered_comparison_lines))
+ var order_search=app.section_dxf.station_import_order_search
+ var order_search_result=app.section_dxf.station_import_order_search_result
+ assert(order_search.text.is_empty() and order_search_result.text.is_empty())
+ for example in [
+  ["0+500.25","현재 1번 → 교체 후 3번"],
+  ["800","현재 2번 → 교체 후 2번"],
+  ["500.2501","유지 STA 목록에 없습니다."],
+  ["1+1000","STA를 미터 값 또는 km+m 형식으로 입력하세요."]
+ ]:
+  order_search.text=example[0]
+  order_search.text_changed.emit(order_search.text)
+  assert(order_search_result.text.is_empty())
+  order_search.text_submitted.emit(order_search.text)
+  assert(example[1] in order_search_result.text)
+ assert(app.section_dxf.station_import_order_changed_only.button_pressed)
+ assert(app.section_dxf.station_import_order_text().split("\n")==filtered_comparison_lines)
+ assert(app.section_dxf.collected_stations==[500.25,800.0,600.0])
+ print("PASS STATION IMPORT ORDER COMPARISON SEARCH")
  app.section_dxf.station_import_order_changed_only.button_pressed=false
  assert(comparison_rows[1].visible and app.section_dxf.station_import_order_text().split("\n")==all_comparison_lines)
  app.section_dxf.station_import_order_dialog.get_ok_button().pressed.emit()
  print("PASS STATION IMPORT ORDER COMPARISON FILTER")
+ app.section_dxf.station_import_order_button.pressed.emit()
+ assert(order_search.text.is_empty() and order_search_result.text.is_empty())
+ app.section_dxf.station_import_order_dialog.get_ok_button().pressed.emit()
  app.section_dxf.station_import_dialog.canceled.emit()
  app.section_dxf.station_import_dialog.hide()
  print("PASS STATION IMPORT NEW-ONLY FILTER")

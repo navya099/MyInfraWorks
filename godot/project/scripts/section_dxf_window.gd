@@ -31,6 +31,8 @@ var station_import_order_button: Button
 var station_import_order_dialog: AcceptDialog
 var station_import_order_table: Tree
 var station_import_order_changed_only: CheckBox
+var station_import_order_search: LineEdit
+var station_import_order_search_result: Label
 var station_import_copy_order_button: Button
 var station_import_preview_select_file_button: Button
 var station_import_error_dialog: AcceptDialog
@@ -570,6 +572,20 @@ func _ready():
  station_import_dialog.add_child(station_import_order_dialog)
  var order_content=VBoxContainer.new()
  station_import_order_dialog.add_child(order_content)
+ var order_search_row=HBoxContainer.new()
+ order_content.add_child(order_search_row)
+ station_import_order_search=LineEdit.new()
+ station_import_order_search.placeholder_text="유지 STA 검색 (m 또는 km+m)"
+ station_import_order_search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ station_import_order_search.text_submitted.connect(find_station_import_order)
+ order_search_row.add_child(station_import_order_search)
+ var order_search_button=Button.new()
+ order_search_button.text="순번 찾기"
+ order_search_button.pressed.connect(func():find_station_import_order(station_import_order_search.text))
+ order_search_row.add_child(order_search_button)
+ station_import_order_search_result=Label.new()
+ order_content.add_child(station_import_order_search_result)
+ station_import_order_search.text_changed.connect(func(_value):station_import_order_search_result.text="")
  station_import_order_changed_only=CheckBox.new()
  station_import_order_changed_only.text="변경된 순번만 보기"
  station_import_order_changed_only.toggled.connect(update_station_import_order_filter)
@@ -591,8 +607,11 @@ func _ready():
  station_import_order_button.text="순서 비교"
  station_import_order_button.hide()
  station_import_order_button.pressed.connect(func():
+  station_import_order_search.clear()
+  station_import_order_search_result.text=""
   update_station_import_order_filter(station_import_order_changed_only.button_pressed)
-  station_import_order_dialog.popup_centered(Vector2i(460,300))
+  station_import_order_dialog.popup_centered(Vector2i(460,370))
+  station_import_order_search.grab_focus()
  )
  preview_options.add_child(station_import_order_button)
  station_import_list_title=Label.new()
@@ -1736,6 +1755,8 @@ func preview_station_import(path: String, replace_list: bool) -> bool:
   station_import_dialog.dialog_text+="\n유지 %d개 · 신규 %d개 · 제외 %d개" % [retained_in_file_order.size(),new_stations.size(),removed.size()]
   if retained_in_current_order!=retained_in_file_order:
    station_import_dialog.dialog_text+=" · 유지 STA 순서 변경"
+   station_import_preview["current_order"]=retained_in_current_order
+   station_import_preview["replacement_order"]=retained_in_file_order
    var current_rows=format_station_list(retained_in_current_order,"\n").split("\n")
    var replacement_rows=format_station_list(retained_in_file_order,"\n").split("\n")
    var order_root=station_import_order_table.create_item()
@@ -1805,6 +1826,21 @@ func retry_station_import(show_replacement: bool=false) -> void:
  station_import_error_dialog.hide()
  if preview_station_import(station_import_retry_path,replace_list):
   status.text="STA 파일 검증을 완료했습니다."
+
+
+func find_station_import_order(value: String) -> void:
+ if not station_import_order_dialog.visible or not station_import_preview.has("current_order"):
+  return
+ var station=CrossDxf.parse_station(value)
+ if not is_finite(station):
+  station_import_order_search_result.text="STA를 미터 값 또는 km+m 형식으로 입력하세요."
+  return
+ var current_index=station_import_preview.current_order.find(station)
+ if current_index<0:
+  station_import_order_search_result.text="유지 STA 목록에 없습니다."
+  return
+ var replacement_index=station_import_preview.replacement_order.find(station)
+ station_import_order_search_result.text="현재 %d번 → 교체 후 %d번" % [current_index+1,replacement_index+1]
 
 
 func update_station_import_order_filter(changed_only: bool) -> void:
