@@ -585,7 +585,7 @@ func _ready():
  order_search_row.add_child(order_search_button)
  station_import_order_search_result=Label.new()
  order_content.add_child(station_import_order_search_result)
- station_import_order_search.text_changed.connect(func(_value):station_import_order_search_result.text="")
+ station_import_order_search.text_changed.connect(func(_value):clear_station_order_search())
  station_import_order_changed_only=CheckBox.new()
  station_import_order_changed_only.text="변경된 순번만 보기"
  station_import_order_changed_only.toggled.connect(update_station_import_order_filter)
@@ -608,7 +608,7 @@ func _ready():
  station_import_order_button.hide()
  station_import_order_button.pressed.connect(func():
   station_import_order_search.clear()
-  station_import_order_search_result.text=""
+  clear_station_order_search()
   update_station_import_order_filter(station_import_order_changed_only.button_pressed)
   station_import_order_dialog.popup_centered(Vector2i(460,370))
   station_import_order_search.grab_focus()
@@ -1828,7 +1828,17 @@ func retry_station_import(show_replacement: bool=false) -> void:
   status.text="STA 파일 검증을 완료했습니다."
 
 
+func clear_station_order_search() -> void:
+ station_import_order_search_result.text=""
+ var root=station_import_order_table.get_root()
+ if root==null:return
+ for row in root.get_children():
+  row.clear_custom_bg_color(1)
+  row.clear_custom_bg_color(2)
+
+
 func find_station_import_order(value: String) -> void:
+ clear_station_order_search()
  if not station_import_order_dialog.visible or not station_import_preview.has("current_order"):
   return
  var station=CrossDxf.parse_station(value)
@@ -1840,6 +1850,12 @@ func find_station_import_order(value: String) -> void:
   station_import_order_search_result.text="유지 STA 목록에 없습니다."
   return
  var replacement_index=station_import_preview.replacement_order.find(station)
+ var rows=station_import_order_table.get_root().get_children()
+ var highlight=Color(0.16,0.62,0.85,0.42)
+ rows[current_index].set_custom_bg_color(1,highlight)
+ rows[replacement_index].set_custom_bg_color(2,highlight)
+ if rows[current_index].visible:
+  station_import_order_table.scroll_to_item(rows[current_index])
  station_import_order_search_result.text="현재 %d번 → 교체 후 %d번" % [current_index+1,replacement_index+1]
 
 

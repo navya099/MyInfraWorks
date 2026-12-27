@@ -978,6 +978,7 @@ func run():
  if DisplayServer.get_name()!="headless":
   assert(DisplayServer.clipboard_get().replace("\r\n","\n")=="\n".join(filtered_comparison_lines))
  var order_search=app.section_dxf.station_import_order_search
+ var default_background=comparison_rows[0].get_custom_bg_color(1)
  var order_search_result=app.section_dxf.station_import_order_search_result
  assert(order_search.text.is_empty() and order_search_result.text.is_empty())
  for example in [
@@ -991,6 +992,11 @@ func run():
   assert(order_search_result.text.is_empty())
   order_search.text_submitted.emit(order_search.text)
   assert(example[1] in order_search_result.text)
+  for index in range(comparison_rows.size()):
+   var current_match=(example[0]=="0+500.25" and index==0) or (example[0]=="800" and index==1)
+   var replacement_match=(example[0]=="0+500.25" and index==2) or (example[0]=="800" and index==1)
+   assert((comparison_rows[index].get_custom_bg_color(1)!=default_background)==current_match)
+   assert((comparison_rows[index].get_custom_bg_color(2)!=default_background)==replacement_match)
  assert(app.section_dxf.station_import_order_changed_only.button_pressed)
  assert(app.section_dxf.station_import_order_text().split("\n")==filtered_comparison_lines)
  assert(app.section_dxf.collected_stations==[500.25,800.0,600.0])
