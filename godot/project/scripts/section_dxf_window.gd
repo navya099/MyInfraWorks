@@ -33,6 +33,8 @@ var station_import_order_table: Tree
 var station_import_order_changed_only: CheckBox
 var station_import_order_search: LineEdit
 var station_import_order_search_result: Label
+var order_jump_current: Button
+var order_jump_replacement: Button
 var station_import_copy_order_button: Button
 var station_import_preview_select_file_button: Button
 var station_import_error_dialog: AcceptDialog
@@ -583,8 +585,19 @@ func _ready():
  order_search_button.text="순번 찾기"
  order_search_button.pressed.connect(func():find_station_import_order(station_import_order_search.text))
  order_search_row.add_child(order_search_button)
+ var order_result_row=HBoxContainer.new()
+ order_content.add_child(order_result_row)
  station_import_order_search_result=Label.new()
- order_content.add_child(station_import_order_search_result)
+ station_import_order_search_result.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ order_result_row.add_child(station_import_order_search_result)
+ order_jump_current=Button.new()
+ order_jump_current.text="현재로 이동"
+ order_jump_current.pressed.connect(jump_to_order_match.bind(order_jump_current,1))
+ order_result_row.add_child(order_jump_current)
+ order_jump_replacement=Button.new()
+ order_jump_replacement.text="교체 후로 이동"
+ order_jump_replacement.pressed.connect(jump_to_order_match.bind(order_jump_replacement,2))
+ order_result_row.add_child(order_jump_replacement)
  station_import_order_search.text_changed.connect(func(_value):clear_station_order_search())
  station_import_order_changed_only=CheckBox.new()
  station_import_order_changed_only.text="변경된 순번만 보기"
@@ -1828,8 +1841,20 @@ func retry_station_import(show_replacement: bool=false) -> void:
   status.text="STA 파일 검증을 완료했습니다."
 
 
+func jump_to_order_match(button: Button, column: int) -> void:
+ if not button.visible:return
+ var row=station_import_order_table.get_root().get_child(button.get_meta("row_index"))
+ if not row.visible:
+  station_import_order_changed_only.button_pressed=false
+ row.select(column)
+ station_import_order_table.scroll_to_item(row)
+
+
 func clear_station_order_search() -> void:
  station_import_order_search_result.text=""
+ order_jump_current.hide()
+ order_jump_replacement.hide()
+ station_import_order_table.deselect_all()
  var root=station_import_order_table.get_root()
  if root==null:return
  for row in root.get_children():
@@ -1854,6 +1879,10 @@ func find_station_import_order(value: String) -> void:
  var highlight=Color(0.16,0.62,0.85,0.42)
  rows[current_index].set_custom_bg_color(1,highlight)
  rows[replacement_index].set_custom_bg_color(2,highlight)
+ order_jump_current.set_meta("row_index",current_index)
+ order_jump_replacement.set_meta("row_index",replacement_index)
+ order_jump_current.show()
+ order_jump_replacement.show()
  if rows[current_index].visible:
   station_import_order_table.scroll_to_item(rows[current_index])
  station_import_order_search_result.text="현재 %d번 → 교체 후 %d번" % [current_index+1,replacement_index+1]
