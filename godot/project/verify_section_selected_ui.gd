@@ -1025,6 +1025,17 @@ func run():
  order_table.item_activated.emit()
  assert(order_search.text.to_float()==600.0)
  print("PASS STATION ORDER CELL LOOKUP")
+ app.section_dxf.order_next_change.pressed.emit()
+ assert(order_table.get_selected()==comparison_rows[2] and order_search.text.to_float()==600.0)
+ app.section_dxf.station_import_order_changed_only.button_pressed=true
+ app.section_dxf.order_next_change.pressed.emit()
+ assert(order_table.get_selected()==comparison_rows[0])
+ comparison_rows[0].select(2)
+ app.section_dxf.order_previous_change.pressed.emit()
+ assert(order_table.get_selected()==comparison_rows[2] and order_table.get_selected_column()==2)
+ assert(order_search.text.to_float()==500.25)
+ assert(app.section_dxf.station_import_order_changed_only.button_pressed)
+ print("PASS STATION ORDER CHANGE NAVIGATION")
  app.section_dxf.station_import_order_changed_only.button_pressed=false
  assert(comparison_rows[1].visible and app.section_dxf.station_import_order_text().split("\n")==all_comparison_lines)
  app.section_dxf.station_import_order_dialog.get_ok_button().pressed.emit()

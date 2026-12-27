@@ -34,6 +34,8 @@ var station_import_order_changed_only: CheckBox
 var station_import_order_search: LineEdit
 var station_import_order_search_result: Label
 var order_jump_current: Button
+var order_previous_change: Button
+var order_next_change: Button
 var order_jump_replacement: Button
 var station_import_copy_order_button: Button
 var station_import_preview_select_file_button: Button
@@ -602,7 +604,18 @@ func _ready():
  station_import_order_changed_only=CheckBox.new()
  station_import_order_changed_only.text="변경된 순번만 보기"
  station_import_order_changed_only.toggled.connect(update_station_import_order_filter)
- order_content.add_child(station_import_order_changed_only)
+ var order_navigation=HBoxContainer.new()
+ order_content.add_child(order_navigation)
+ station_import_order_changed_only.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ order_navigation.add_child(station_import_order_changed_only)
+ order_previous_change=Button.new()
+ order_previous_change.text="이전 변경"
+ order_previous_change.pressed.connect(step_order_change.bind(-1))
+ order_navigation.add_child(order_previous_change)
+ order_next_change=Button.new()
+ order_next_change.text="다음 변경"
+ order_next_change.pressed.connect(step_order_change.bind(1))
+ order_navigation.add_child(order_next_change)
  station_import_order_table=Tree.new()
  station_import_order_table.custom_minimum_size=Vector2(390,190)
  station_import_order_table.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -1842,6 +1855,22 @@ func retry_station_import(show_replacement: bool=false) -> void:
  station_import_error_dialog.hide()
  if preview_station_import(station_import_retry_path,replace_list):
   status.text="STA 파일 검증을 완료했습니다."
+
+
+func step_order_change(direction: int) -> void:
+ var root=station_import_order_table.get_root()
+ if root==null:return
+ var rows=root.get_children()
+ var selected=station_import_order_table.get_selected()
+ var index=rows.find(selected) if selected!=null else -1
+ if index<0 and direction<0:index=rows.size()
+ var column=maxi(1,station_import_order_table.get_selected_column())
+ for offset in range(1,rows.size()+1):
+  var row=rows[posmod(index+direction*offset,rows.size())]
+  if row.get_text(1)!=row.get_text(2):
+   row.select(column)
+   lookup_order_cell()
+   return
 
 
 func lookup_order_cell() -> void:
