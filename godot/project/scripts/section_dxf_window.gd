@@ -607,6 +607,9 @@ func _ready():
  station_import_order_table.custom_minimum_size=Vector2(390,190)
  station_import_order_table.size_flags_vertical=Control.SIZE_EXPAND_FILL
  station_import_order_table.columns=3
+ station_import_order_table.select_mode=Tree.SELECT_SINGLE
+ station_import_order_table.tooltip_text="현재 또는 교체 후 STA를 더블클릭하거나 선택 후 Enter를 눌러 순번을 찾습니다."
+ station_import_order_table.item_activated.connect(lookup_order_cell)
  station_import_order_table.hide_root=true
  station_import_order_table.column_titles_visible=true
  station_import_order_table.set_column_title(0,"순번")
@@ -1839,6 +1842,18 @@ func retry_station_import(show_replacement: bool=false) -> void:
  station_import_error_dialog.hide()
  if preview_station_import(station_import_retry_path,replace_list):
   status.text="STA 파일 검증을 완료했습니다."
+
+
+func lookup_order_cell() -> void:
+ var row=station_import_order_table.get_selected()
+ var column=station_import_order_table.get_selected_column()
+ if row==null or not row.visible or column<1:
+  return
+ var value=row.get_text(column)
+ station_import_order_search.text=value
+ find_station_import_order(value)
+ row.select(column)
+ station_import_order_table.scroll_to_item(row)
 
 
 func jump_to_order_match(button: Button, column: int) -> void:

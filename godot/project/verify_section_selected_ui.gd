@@ -1013,6 +1013,18 @@ func run():
  assert(app.section_dxf.station_import_order_table.get_selected()==comparison_rows[1])
  assert(not app.section_dxf.station_import_order_changed_only.button_pressed)
  print("PASS STATION ORDER JUMP")
+ var order_table=app.section_dxf.station_import_order_table
+ comparison_rows[0].select(1)
+ order_table.item_activated.emit()
+ assert(order_search.text.to_float()==500.25 and order_search_result.text=="현재 1번 → 교체 후 3번")
+ comparison_rows[0].select(2)
+ order_table.item_activated.emit()
+ assert(order_search.text.to_float()==600.0 and order_search_result.text=="현재 3번 → 교체 후 1번")
+ assert(order_table.get_selected()==comparison_rows[0] and order_table.get_selected_column()==2)
+ comparison_rows[0].select(0)
+ order_table.item_activated.emit()
+ assert(order_search.text.to_float()==600.0)
+ print("PASS STATION ORDER CELL LOOKUP")
  app.section_dxf.station_import_order_changed_only.button_pressed=false
  assert(comparison_rows[1].visible and app.section_dxf.station_import_order_text().split("\n")==all_comparison_lines)
  app.section_dxf.station_import_order_dialog.get_ok_button().pressed.emit()
